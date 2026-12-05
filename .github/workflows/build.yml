@@ -21,10 +21,11 @@ jobs:
       - name: Unzip project source
         run: |
           unzip -q "LANAHOLIC-Bloomee-Redesign (3).zip"
-          # Move contents up if the zip created a subfolder
-          if [ -d "LANAHOLIC-Bloomee-Redesign"* ]; then
-            mv "LANAHOLIC-Bloomee-Redesign"*/* .
-            rmdir "LANAHOLIC-Bloomee-Redesign"* 2>/dev/null || true
+          # Move contents of the top-level folder to root
+          if [ -d "LANAHOLIC-Bloomee-Redesign" ]; then
+            shopt -s dotglob
+            mv LANAHOLIC-Bloomee-Redesign/* .
+            rmdir LANAHOLIC-Bloomee-Redesign
           fi
           ls -la
 
@@ -48,8 +49,13 @@ jobs:
           sdkmanager "platforms;android-35"
           sdkmanager "build-tools;35.0.0"
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      - name: Generate Gradle Wrapper
+        run: |
+          # Install Gradle temporarily just to generate the wrapper
+          sudo apt-get update
+          sudo apt-get install -y gradle
+          gradle wrapper --gradle-version 8.7
+          chmod +x ./gradlew
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
