@@ -1,51 +1,70 @@
 name: Build LANAHOLIC APK
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
 
-permissions:
-  contents: read
+  pull_request:
+
+  workflow_dispatch:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+
     steps:
-      - name: Download project
+      # 1. Download the project source code
+      - name: Check out project
         uses: actions/checkout@v4
 
+      # 2. Install Java required by modern Android Gradle projects
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
+      # 3. Set up the Android SDK
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK 35
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      # 4. Accept all Android SDK licenses
+      # This fixes: "7 of 8 SDK package licenses not accepted"
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
 
-      - name: Install Gradle 8.9
+      # 5. Install commonly required Android SDK components
+      - name: Install Android SDK packages
         run: |
-          curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
-          unzip gradle.zip
-          echo "$GITHUB_WORKSPACE/gradle-8.9/bin" >> "$GITHUB_PATH"
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
 
-      - name: Extract LANAHOLIC project
-        run: |
-          unzip LANAHOLIC-Bloomee-Redesign.zip -d source
+      # 6. Ensure that the Gradle wrapper can run
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
 
-      - name: Build APK
-        run: |
-          cd source/LANAHOLIC-Bloomee-Redesign
-          gradle --no-daemon assembleDebug
+      # 7. Configure Gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Upload APK
+      # 8. Build the debug APK
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      # 9. Upload the generated APK to GitHub Actions
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: LANAHOLIC-APK
-          path: source/LANAHOLIC-Bloomee-Redesign/app/build/outputs/apk/debug/*.apk
+          name: LANAHOLIC-debug-apk
+          path: |
+            **/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           
