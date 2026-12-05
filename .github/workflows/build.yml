@@ -26,7 +26,50 @@ jobs:
             mv LANAHOLIC-Bloomee-Redesign/* .
             rmdir LANAHOLIC-Bloomee-Redesign
           fi
+          echo "=== Project structure after unzip ==="
           ls -la
+          ls -la app/
+
+      - name: Fix app/build.gradle (required for AGP 8.7)
+        run: |
+          cat > app/build.gradle << 'EOF'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.lanaholic.player'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.lanaholic.player'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+          }
+
+          dependencies {
+              // No external libraries needed
+          }
+          EOF
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -53,9 +96,12 @@ jobs:
           GRADLE_VERSION=8.11.1
           wget -q https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip
           unzip -q gradle-${GRADLE_VERSION}-bin.zip
+          chmod +x gradle-${GRADLE_VERSION}/bin/gradle
           ./gradle-${GRADLE_VERSION}/bin/gradle wrapper --gradle-version ${GRADLE_VERSION}
           chmod +x ./gradlew
           rm -rf gradle-\( {GRADLE_VERSION} gradle- \){GRADLE_VERSION}-bin.zip
+          echo "=== Gradle wrapper generated ==="
+          ls -la gradlew gradle/wrapper/
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
