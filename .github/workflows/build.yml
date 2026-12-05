@@ -21,7 +21,6 @@ jobs:
       - name: Unzip project source
         run: |
           unzip -q "LANAHOLIC-Bloomee-Redesign (3).zip"
-          # Move contents of the top-level folder to root
           if [ -d "LANAHOLIC-Bloomee-Redesign" ]; then
             shopt -s dotglob
             mv LANAHOLIC-Bloomee-Redesign/* .
@@ -51,11 +50,12 @@ jobs:
 
       - name: Generate Gradle Wrapper
         run: |
-          # Install Gradle temporarily just to generate the wrapper
-          sudo apt-get update
-          sudo apt-get install -y gradle
-          gradle wrapper --gradle-version 8.7
+          GRADLE_VERSION=8.11.1
+          wget -q https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip
+          unzip -q gradle-${GRADLE_VERSION}-bin.zip
+          ./gradle-${GRADLE_VERSION}/bin/gradle wrapper --gradle-version ${GRADLE_VERSION}
           chmod +x ./gradlew
+          rm -rf gradle-\( {GRADLE_VERSION} gradle- \){GRADLE_VERSION}-bin.zip
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
